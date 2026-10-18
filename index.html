@@ -33,7 +33,7 @@
 
 <!-- ---------- SEO ---------- -->
 <title>Shikai | Organic House Producer and DJ</title>
-<meta name="description" content="Shikai is a Sri Lankan-born, Adelaide-based producer and DJ.">
+<meta name="description" content="Shikai is a Sri Lankan-born, Adelaide-based producer and DJ making emotive organic house, with releases on Armada Music and Cafe De Anatolia.">
 <meta name="keywords" content="Shikai, organic house, progressive house, melodic house, Sri Lanka, Adelaide, DJ, producer">
 <meta name="author" content="Shikai">
 <link rel="canonical" href="https://shikaimusic.com/">
@@ -47,12 +47,12 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Shikai">
 <meta property="og:title" content="Shikai | Organic House Producer and DJ">
-<meta property="og:description" content="Sri Lankan-born, Adelaide-based producer and DJ. A current focus on organic house.">
+<meta property="og:description" content="Shikai is a Sri Lankan-born, Adelaide-based producer and DJ making emotive organic house, with releases on Armada Music and Cafe De Anatolia.">
 <meta property="og:url" content="https://shikaimusic.com/">
 <meta property="og:image" content="https://shikaimusic.com/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Shikai | Organic House Producer and DJ">
-<meta name="twitter:description" content="Sri Lankan-born, Adelaide-based producer and DJ. A current focus on organic house.">
+<meta name="twitter:description" content="Shikai is a Sri Lankan-born, Adelaide-based producer and DJ making emotive organic house, with releases on Armada Music and Cafe De Anatolia.">
 <meta name="twitter:image" content="https://shikaimusic.com/og-image.jpg">
 
 <!-- ---------- Favicon: minimal line-art lotus (inline SVG, monochrome) ---------- -->
@@ -129,6 +129,7 @@
   --ease:cubic-bezier(.22,.61,.36,1);
   --dur:.5s;
   --maxw:1120px; --maxw-text:660px;
+  --tap:44px;                       /* minimum touch target */
 
   --cover-filter:grayscale(1) contrast(1.02); /* set to none for colour covers */
 }
@@ -379,7 +380,7 @@ body::before{
 .contact__lead{ color:var(--muted); font-size:var(--fs-body); max-width:46ch; margin-bottom:var(--s-5); }
 .contact__email{ display:inline-block; font-family:var(--font-display); font-weight:700;
   font-size:clamp(1.05rem,3.4vw,1.85rem); letter-spacing:.01em; color:var(--ink);
-  border-bottom:1px solid var(--line-strong); padding-bottom:6px; word-break:break-word;
+  border-bottom:1px solid var(--line-strong); padding-bottom:6px; overflow-wrap:anywhere;
   transition:border-color .25s var(--ease), opacity .25s var(--ease); }
 .contact__email:hover{ border-color:var(--ink); opacity:.82; }
 
@@ -387,9 +388,12 @@ body::before{
    FOOTER
    ===================================================================== */
 .footer{ border-top:1px solid var(--line); padding-block:var(--s-6); text-align:center; }
-.footer__social{ display:flex; justify-content:center; align-items:center; gap:var(--s-4);
-  margin-bottom:var(--s-4); flex-wrap:wrap; }
-.footer__social a{ color:var(--muted); transition:color .25s var(--ease); display:inline-flex; align-items:center; }
+/* each link is a --tap square (WCAG-friendly hit area); gap and margins are
+   trimmed so the 18px icons sit at about the same spacing as before */
+.footer__social{ display:flex; justify-content:center; align-items:center; gap:0;
+  margin:calc(var(--s-3) * -1) 0 var(--s-2); flex-wrap:wrap; }
+.footer__social a{ color:var(--muted); transition:color .25s var(--ease); display:inline-flex; align-items:center;
+  justify-content:center; min-width:var(--tap); min-height:var(--tap); }
 .footer__social a:hover{ color:var(--ink); }
 .footer__social svg.ic{ width:18px; height:18px; }
 .footer small{ color:var(--faint); font-size:var(--fs-small); letter-spacing:.03em; display:block; }
@@ -829,6 +833,11 @@ if(!reduce) loadVideo(true);
 /* =====================================================================
    NEWSLETTER  ·  posts to Kit (FORM_ENDPOINT); Kit sends the double opt-in
    ===================================================================== */
+// only follow redirects that point at Kit itself
+function isKitUrl(u){
+  try{ const p = new URL(u); return p.protocol === 'https:' && (p.hostname === 'kit.com' || p.hostname.endsWith('.kit.com')); }
+  catch(e){ return false; }
+}
 const form = document.getElementById('subscribe-form');
 const note = document.getElementById('subnote');
 form?.addEventListener('submit', async (e) => {
@@ -855,6 +864,12 @@ form?.addEventListener('submit', async (e) => {
       form.reset();
       track('newsletter_signup');               // GA4 conversion event (goal #2)
       note.textContent = 'Thank you. Check your inbox to confirm.'; note.classList.add('show-ok');
+    } else if(data.status === 'quarantined' && isKitUrl(data.url)){
+      // Kit wants a quick human check (e.g. private window, repeat signups).
+      // Same-tab redirect: a new tab opened after an async request gets blocked.
+      note.textContent = "One quick check to confirm you're human. Taking you there now.";
+      note.classList.add('show-ok');
+      setTimeout(() => { window.location.assign(data.url); }, 1200);
     } else {
       note.textContent = (data.errors && data.errors.messages && data.errors.messages[0])
         || 'Hmm, that did not go through. Please try again.';
