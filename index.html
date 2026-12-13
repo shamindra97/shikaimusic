@@ -854,7 +854,7 @@ form?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = document.getElementById('sub-email').value.trim();
   const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  note.className = 'subnote';
+  note.className = 'subnote is-in';          // keep is-in, or the scroll reveal hides the message
   if(!valid){ note.textContent = 'Please enter a valid email address.'; note.classList.add('show-warn'); return; }
   if(!FORM_ENDPOINT){
     note.textContent = 'Almost there. The newsletter goes live once the email tool is connected.';
