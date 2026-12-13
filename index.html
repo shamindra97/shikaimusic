@@ -369,7 +369,8 @@ body::before{
   border-radius:var(--radius); padding:15px 28px;
   transition:transform .25s var(--ease), background .25s var(--ease); }
 .subform button:hover{ transform:translateY(-2px); background:#000; }
-.subnote{ font-size:var(--fs-small); color:var(--faint); margin-top:var(--s-3); min-height:1.4em; }
+.subprivacy{ font-size:var(--fs-small); color:var(--faint); max-width:46ch; margin:var(--s-3) auto 0; }
+.subnote{ font-size:var(--fs-small); color:var(--faint); margin-top:var(--s-2); min-height:1.4em; }
 .subnote.show-ok{ color:var(--ok); }
 .subnote.show-warn{ color:var(--warn); }
 
@@ -397,6 +398,13 @@ body::before{
 .footer__social a:hover{ color:var(--ink); }
 .footer__social svg.ic{ width:18px; height:18px; }
 .footer small{ color:var(--faint); font-size:var(--fs-small); letter-spacing:.03em; display:block; }
+.footer__privacy{ margin-top:var(--s-2); }
+.footer__privacy a{ display:inline-block; padding-block:var(--s-1); font-size:var(--fs-small); letter-spacing:.03em; }
+/* the two links to /privacy (signup form and footer) */
+.subprivacy a, .footer__privacy a{ color:var(--muted); text-decoration:underline;
+  text-decoration-thickness:1px; text-underline-offset:4px; }
+.subprivacy a:hover, .footer__privacy a:hover{ color:var(--ink); text-decoration-thickness:2px; }
+.subprivacy a:active, .footer__privacy a:active{ opacity:.82; }
 
 /* skip link */
 .skip{ position:absolute; left:-9999px; top:0; background:var(--ink); color:#fff;
@@ -586,6 +594,7 @@ body::before{
                autocomplete="email" placeholder="you@email.com" required>
         <button type="submit">Subscribe</button>
       </form>
+      <p class="subprivacy" data-reveal data-delay="2">Your email goes to Kit and is used only for music news. <a href="/privacy">Privacy</a></p>
       <p class="subnote" id="subnote" data-reveal data-delay="2" role="status" aria-live="polite"></p>
     </div>
   </section>
@@ -617,6 +626,7 @@ body::before{
       <a href="https://www.facebook.com/shikaimusic" target="_blank" rel="noopener" aria-label="Facebook"><svg class="ic"><use href="#i-facebook"/></svg></a>
     </div>
     <small>&copy; Shikai. Made with &#x1F5A4; by Shikai in South Australia and Sri Lanka</small>
+    <p class="footer__privacy"><a href="/privacy">Privacy</a></p>
   </div>
 </footer>
 
