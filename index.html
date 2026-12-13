@@ -67,23 +67,11 @@
 <link rel="preconnect" href="https://image-cdn-ak.spotifycdn.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 
-<!-- ====================  ANALYTICS  ====================
+<!-- ---------- Analytics ----------
      EDIT: ANALYTICS
-     Google Analytics 4. Create a property at analytics.google.com, copy its
-     Measurement ID (it looks like G-XXXXXXXXXX) and paste it below. Until you
-     do, analytics stays completely off and no consent banner appears.
-     GA4 uses cookies, so the page asks permission first (Consent Mode v2);
-     nothing is collected until the visitor clicks Accept.
-============================================================================ -->
-<script>
-  window.GA_ID = "G-XXXXXXXXXX";          /* <-- paste your GA4 Measurement ID here */
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = function(){ dataLayer.push(arguments); };
-  gtag('consent', 'default', {            /* start denied; granted only on Accept */
-    ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied',
-    analytics_storage:'denied'
-  });
-</script>
+     Cookieless only, as outside script files (see the Analytics rule in CLAUDE.md).
+     Cloudflare adds its own visit counter; Umami counts clicks. If this changes,
+     update privacy.html first. -->
 
 <style>
 /* =====================================================================
@@ -411,23 +399,6 @@ body::before{
   padding:10px 16px; border-radius:0 0 var(--radius) 0; z-index:100; font-size:.8rem; }
 .skip:focus{ left:0; }
 
-/* cookie-consent banner (only appears when GA4 is configured) */
-.consent{ position:fixed; left:50%; transform:translateX(-50%); bottom:16px; z-index:200;
-  width:min(680px, calc(100% - 32px)); display:flex; flex-wrap:wrap; gap:var(--s-3);
-  align-items:center; justify-content:space-between;
-  background:var(--bg); border:1px solid var(--line-strong); border-radius:var(--radius-lg);
-  box-shadow:var(--shadow); padding:14px 18px; }
-.consent[hidden]{ display:none; }
-.consent__text{ flex:1 1 280px; margin:0; font-size:var(--fs-small); color:var(--muted); }
-.consent__actions{ display:flex; gap:var(--s-2); }
-.consent__btn{ font-family:var(--font-display); font-weight:700; font-size:.72rem; letter-spacing:.06em;
-  text-transform:uppercase; cursor:pointer; border:1px solid var(--line-strong);
-  background:var(--bg); color:var(--ink); border-radius:var(--radius); padding:9px 16px;
-  transition:background .25s var(--ease), color .25s var(--ease); }
-.consent__btn:hover{ background:var(--surface-2); }
-.consent__btn--primary{ background:var(--ink); color:#fff; border-color:var(--ink); }
-.consent__btn--primary:hover{ background:#000; }
-
 /* =====================================================================
    MOTION
    ===================================================================== */
@@ -629,15 +600,6 @@ body::before{
     <p class="footer__privacy"><a href="/privacy">Privacy</a></p>
   </div>
 </footer>
-
-<!-- cookie consent (appears only once GA4 is configured, until the visitor chooses) -->
-<div class="consent" id="consent" role="dialog" aria-label="Analytics consent" hidden>
-  <p class="consent__text">This site uses Google Analytics to see what's working. No ads, and your data is never sold.</p>
-  <div class="consent__actions">
-    <button class="consent__btn" id="consent-decline" type="button">Decline</button>
-    <button class="consent__btn consent__btn--primary" id="consent-accept" type="button">Accept</button>
-  </div>
-</div>
 
 <script>
 /* ====================================================================
@@ -872,7 +834,6 @@ form?.addEventListener('submit', async (e) => {
     const data = await res.json().catch(() => ({}));
     if(data.status === 'success'){
       form.reset();
-      track('newsletter_signup');               // GA4 conversion event (goal #2)
       note.textContent = 'Thank you. Check your inbox to confirm.'; note.classList.add('show-ok');
     } else if(data.status === 'quarantined' && isKitUrl(data.url)){
       // Kit wants a quick human check (e.g. private window, repeat signups).
@@ -891,44 +852,10 @@ form?.addEventListener('submit', async (e) => {
 });
 
 /* =====================================================================
-   ANALYTICS  ·  Google Analytics 4, loaded only after consent
-   Nothing loads until BOTH are true: you set GA_ID in the <head>
-   (EDIT: ANALYTICS), and the visitor clicks Accept on the banner.
+   ANALYTICS  ·  click events, sent to Umami (no cookies)
    ===================================================================== */
-function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-function gaReady(){ return window.GA_ID && window.GA_ID !== 'G-XXXXXXXXXX'; }
-
-// load the GA library and switch consent on (called only after Accept)
-function loadGA(){
-  if(!gaReady() || window.__gaLoaded) return;
-  window.__gaLoaded = true;
-  gtag('consent','update',{ analytics_storage:'granted', ad_storage:'granted',
-    ad_user_data:'granted', ad_personalization:'granted' });
-  const s = document.createElement('script'); s.async = true;
-  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + window.GA_ID;
-  document.head.appendChild(s);
-  gtag('js', new Date());
-  gtag('config', window.GA_ID);
-}
-
-// track(): fire a GA4 event; safely does nothing until GA is loaded
-function track(name, params){ if(window.gtag) gtag('event', name, params || {}); }
-
-// consent banner: only asked when GA is configured and no choice is stored yet
-(function(){
-  const choice = lsGet('shikai-consent');
-  if(choice === 'granted'){ loadGA(); return; }
-  if(choice === 'denied' || !gaReady()) return;
-  const banner = document.getElementById('consent'); if(!banner) return;
-  banner.hidden = false;
-  document.getElementById('consent-accept').addEventListener('click', () => {
-    lsSet('shikai-consent','granted'); banner.hidden = true; loadGA();
-  });
-  document.getElementById('consent-decline').addEventListener('click', () => {
-    lsSet('shikai-consent','denied'); banner.hidden = true;
-  });
-})();
+// track(): send one event; safely does nothing if Umami is blocked or not loaded
+function track(name, params){ window.umami?.track(name, params); }
 
 // click tracking: Spotify follow is goal #1; everything else logged as outbound
 const PLATFORMS = [['open.spotify.com','Spotify'],['music.apple.com','Apple Music'],
